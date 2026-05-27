@@ -4,6 +4,9 @@ import com.src.event.eventledgerapi.dto.EventRequest;
 import com.src.event.eventledgerapi.model.EventEntity;
 import com.src.event.eventledgerapi.service.EventService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -38,8 +41,10 @@ public class EventController {
     }
 
     @GetMapping("/events")
-    public List<EventEntity> listByAccount(@RequestParam("account") String account) {
-        return service.listByAccountOrdered(account);
+    public Page<EventEntity> listByAccount(
+            @RequestParam("account") String account,
+            @PageableDefault(size = 20, sort = "eventTimestamp") Pageable pageable) {
+        return service.listByAccountOrderedPaginated(account, pageable);
     }
 
     @GetMapping("/accounts/{accountId}/balance")
@@ -48,4 +53,3 @@ public class EventController {
         return ResponseEntity.ok().body(bal);
     }
 }
-

@@ -4,6 +4,8 @@ import com.src.event.eventledgerapi.dto.EventRequest;
 import com.src.event.eventledgerapi.model.EventEntity;
 import com.src.event.eventledgerapi.repo.EventDao;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,13 +41,8 @@ public class EventService {
 
         try {
             // EventDao doesn't define save (it's provided by JpaRepository at runtime). If repo is a JpaRepository, casting will work.
-            if (repo instanceof org.springframework.data.repository.CrudRepository) {
-                @SuppressWarnings("unchecked")
-                org.springframework.data.repository.CrudRepository r = (org.springframework.data.repository.CrudRepository) repo;
-                return (EventEntity) r.save(e);
-            }
-            // fallback: return created entity without persistence (for in-memory tests, the test DAO should persist)
-            return e;
+            // Since EventDao now extends JpaRepository, we can directly call save on repo.
+            return repo.save(e);
         } catch (DataIntegrityViolationException ex) {
             return repo.findByEventId(req.getEventId()).orElseThrow();
         }
@@ -57,6 +54,10 @@ public class EventService {
 
     public List<EventEntity> listByAccountOrdered(String accountId) {
         return repo.findByAccountIdOrderByEventTimestampAsc(accountId);
+    }
+
+    public Page<EventEntity> listByAccountOrderedPaginated(String accountId, Pageable pageable) {
+        return repo.findByAccountIdOrderByEventTimestampAsc(accountId, pageable);
     }
 
     public BigDecimal computeBalance(String accountId) {
